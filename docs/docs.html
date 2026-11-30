@@ -145,13 +145,44 @@
 
         <!-- Install -->
         <h2 id="install">Installation</h2>
-        <p>One command to install. No .NET runtime needed — it's a self-contained native binary. Running the same command again updates to the latest version.</p>
+        <p>No .NET runtime is required. Install with one channel and use that channel's update command, or press <kbd>Ctrl+U</kbd> in dsm.</p>
 
-        <div class="callout note">
-          <div class="ctitle"><i class="bi bi-box-seam"></i> Native package managers</div>
-          <p>Homebrew, winget and signed APT channels are being prepared and are not published yet. Use the install scripts below until rollout is complete. Maintainers can follow the <a href="https://github.com/shahabganji/dotnet-sdk-tui/blob/main/packaging/README.md">package-manager rollout guide</a>.</p>
+        <h3 id="install-homebrew">Homebrew (macOS and Linux)</h3>
+        <div class="code-frame terminal">
+          <div class="frame-header"><span class="frame-title"><i class="bi bi-terminal"></i> Install</span></div>
+          <pre class="wrap"><code>brew install shahabganji/tap/dsm</code></pre>
+        </div>
+        <div class="code-frame terminal">
+          <div class="frame-header"><span class="frame-title"><i class="bi bi-terminal"></i> Update</span></div>
+          <pre class="wrap"><code>brew upgrade shahabganji/tap/dsm</code></pre>
+        </div>
+        <div class="code-frame terminal">
+          <div class="frame-header"><span class="frame-title"><i class="bi bi-trash3"></i> Uninstall</span></div>
+          <pre class="wrap"><code>brew uninstall shahabganji/tap/dsm</code></pre>
         </div>
 
+        <h3 id="install-apt">APT (Debian and Ubuntu)</h3>
+        <div class="code-frame terminal">
+          <div class="frame-header"><span class="frame-title"><i class="bi bi-terminal"></i> Add the signed repository and install</span></div>
+          <pre class="wrap"><code>sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://shahabganji.github.io/dotnet-sdk-tui/apt/dsm-archive-keyring.gpg \
+  | sudo tee /etc/apt/keyrings/dsm-archive-keyring.gpg &gt; /dev/null
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/dsm-archive-keyring.gpg] https://shahabganji.github.io/dotnet-sdk-tui/apt stable main" \
+  | sudo tee /etc/apt/sources.list.d/dsm.list &gt; /dev/null
+sudo apt update &amp;&amp; sudo apt install dsm</code></pre>
+        </div>
+        <p>The signing key's fingerprint is <code>C481 DA50 DFB7 C013 05D3 7CF2 AA68 F075 46C2 292F</code>.</p>
+        <div class="code-frame terminal">
+          <div class="frame-header"><span class="frame-title"><i class="bi bi-terminal"></i> Update</span></div>
+          <pre class="wrap"><code>sudo apt update &amp;&amp; sudo apt install --only-upgrade dsm</code></pre>
+        </div>
+        <div class="code-frame terminal">
+          <div class="frame-header"><span class="frame-title"><i class="bi bi-trash3"></i> Uninstall</span></div>
+          <pre class="wrap"><code>sudo apt remove dsm</code></pre>
+        </div>
+
+        <h3 id="install-script">Install script (fallback)</h3>
+        <p>winget support is not published yet. The scripts also work on macOS and Linux.</p>
         <div class="tabs" data-sync="os">
           <div class="tab-list" role="tablist" aria-label="Operating system">
             <button type="button" role="tab" data-os="unix"><i class="bi bi-apple"></i> macOS / Linux</button>
