@@ -68,6 +68,7 @@ jobs:
               if ($LASTEXITCODE -ne 0 -or $channel -ne 'winget') { throw "unexpected channel: $channel" }
             }
           } finally {
-            winget uninstall --id ShahabGanji.DotnetSdkManager --exact --accept-source-agreements --disable-interactivity
+            winget uninstall --manifest packaging/winget --scope user --accept-source-agreements --disable-interactivity
             if ($LASTEXITCODE -ne 0) { throw "winget uninstall failed: $LASTEXITCODE" }
+            if (Test-Path $dsm) { throw 'dsm alias remains after uninstall' }
           }
