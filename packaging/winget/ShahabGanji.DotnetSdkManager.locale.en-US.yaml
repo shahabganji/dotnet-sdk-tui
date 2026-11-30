@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
 PackageIdentifier: ShahabGanji.DotnetSdkManager
-PackageVersion: 1.1.0
+PackageVersion: 1.2.0
 PackageLocale: en-US
 Publisher: Shahab Ganji
 PublisherUrl: https://github.com/shahabganji
@@ -19,6 +19,6 @@ Tags:
 - tui
 - cli
 - dotnetup
-ReleaseNotesUrl: https://github.com/shahabganji/dotnet-sdk-tui/releases/tag/v1.1.0
+ReleaseNotesUrl: https://github.com/shahabganji/dotnet-sdk-tui/releases/tag/v1.2.0
 ManifestType: defaultLocale
 ManifestVersion: 1.10.0
