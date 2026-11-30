@@ -11,6 +11,15 @@ them on every OS/arch (`smoke.yml`: real install scripts, TUI driven by hex1b, a
 through dsm), and only then publishes a GitHub Release whose notes are generated against the previous tag. There is **no manual release step** — your job
 is to get `main` into the right state and push a correct tag.
 
+`packages.yml` also builds both `.deb` assets and smoke-tests Debian/Ubuntu installs, a signed APT
+repository, and the Homebrew formula **before** the GitHub Release; failures block publication.
+After the release exists, jobs in `release.yml` gated by repository variables `PUBLISH_HOMEBREW`,
+`PUBLISH_APT`, and `PUBLISH_WINGET` update the tap, deploy the signed APT repo to GitHub Pages,
+and open a winget-pkgs PR respectively. Microsoft merges the winget PR separately.
+`verify-packages.yml` installs from the enabled public Homebrew/APT channels afterwards.
+Post-release failures do not undo the release: fix and rerun the failed job. Keep these variables
+off until the owner completes [the native-channel rollout](../../../packaging/README.md).
+
 Because a tag push is effectively irreversible (it kicks off a public release), the guiding principle is:
 **reconcile local state, propose a concrete plan, get one confirmation, then execute.** Never tag work that
 isn't committed, pushed, and merged.

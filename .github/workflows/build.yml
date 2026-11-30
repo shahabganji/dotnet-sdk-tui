@@ -53,3 +53,9 @@ jobs:
       source: artifacts
       version: 0.0.${{ github.run_number }}
       full: ${{ github.event_name == 'push' }}
+
+  packages:
+    needs: publish
+    uses: ./.github/workflows/packages.yml
+    with:
+      version: 0.0.${{ github.run_number }}

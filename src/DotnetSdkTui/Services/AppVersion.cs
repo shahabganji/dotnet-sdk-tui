@@ -51,16 +51,17 @@ internal static class AppVersion
     }
 
     /// <summary>
-    /// Self-updates by running the platform install script.
+    /// Updates through the package manager that installed dsm, or the install script.
     /// </summary>
     public static Task<int> SelfUpdateAsync()
     {
+        InstallChannel channel = InstallChannelDetector.Current;
         if (OperatingSystem.IsWindows())
         {
             // Write a temp script that waits for dsm to exit (file lock released),
             // then runs the install script to replace the binary.
             var pid = Environment.ProcessId;
-            var scriptPath = Path.Combine(Path.GetTempPath(), "dsm-update.cmd");
+            var scriptPath = Path.Combine(Path.GetTempPath(), $"dsm-update-{pid}-{Guid.NewGuid():N}.cmd");
             var script = $"""
                 @echo off
                 echo Waiting for dsm to exit...
@@ -71,25 +72,37 @@ internal static class AppVersion
                     goto wait
                 )
                 echo Installing update...
-                powershell.exe -ExecutionPolicy Bypass -Command "irm -UseBasicParsing https://raw.githubusercontent.com/shahabganji/dotnet-sdk-tui/main/install/install.ps1 | iex"
-                del "%~f0"
+                {InstallChannelDetector.WindowsUpdateCommandLine(channel)}
+                set "status=%ERRORLEVEL%"
+                if not "%status%"=="0" (
+                    echo Update did not complete. Exit code: %status%
+                    pause
+                )
+                (
+                    del "%~f0"
+                    exit /b %status%
+                )
                 """;
             File.WriteAllText(scriptPath, script);
 
             // Launch the script detached and exit dsm
-            Process.Start(new ProcessStartInfo
+            using Process? updater = Process.Start(new ProcessStartInfo
             {
                 FileName = scriptPath,
                 UseShellExecute = true,
                 WindowStyle = ProcessWindowStyle.Normal
             });
 
-            return Task.FromResult(0);
+            return Task.FromResult(updater is null ? -1 : 0);
         }
 
-        // On Unix, the binary can be replaced while running
+        // ArgumentList preserves bash quoting even for Homebrew prefixes containing spaces or apostrophes.
+        string commandLine = InstallChannelDetector.UnixUpdateCommandLine(channel, InstallChannelDetector.CurrentHomebrewPrefix);
+        Dictionary<string, string>? environment = channel == InstallChannel.Homebrew
+            ? new() { ["HOMEBREW_NO_ASK"] = "1" }
+            : null;
         return ProcessRunner.RunInteractiveAsync("bash",
-            "-c \"curl -fsSL https://raw.githubusercontent.com/shahabganji/dotnet-sdk-tui/main/install/install.sh | bash\"");
+            ["-o", "pipefail", "-c", commandLine], environment: environment);
     }
 
     private static string GetCurrentVersion()
