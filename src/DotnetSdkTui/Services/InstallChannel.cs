@@ -53,8 +53,8 @@ internal static class InstallChannelDetector
             $"{BashQuote(BrewCommand(homebrewPrefix))} update && {BashQuote(BrewCommand(homebrewPrefix))} upgrade {HomebrewFormula}",
         InstallChannel.Apt =>
             "if [ \"$(id -u)\" -eq 0 ]; then " +
-            $"apt-get update && apt-get install --only-upgrade -y {AptPackage}; " +
-            $"else sudo apt-get update && sudo apt-get install --only-upgrade -y {AptPackage}; fi",
+            $"apt-get update -o APT::Update::Error-Mode=any && apt-get install --only-upgrade -y {AptPackage}; " +
+            $"else sudo apt-get update -o APT::Update::Error-Mode=any && sudo apt-get install --only-upgrade -y {AptPackage}; fi",
         _ => "curl -fsSL https://raw.githubusercontent.com/shahabganji/dotnet-sdk-tui/main/install/install.sh | bash",
     };
 

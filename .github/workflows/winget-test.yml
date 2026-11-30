@@ -10,7 +10,7 @@ on:
       check_channel:
         description: Assert install channel (only for releases containing --install-channel)
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read

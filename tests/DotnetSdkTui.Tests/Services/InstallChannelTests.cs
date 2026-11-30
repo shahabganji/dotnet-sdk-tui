@@ -44,8 +44,8 @@ public class InstallChannelTests
     {
         Assert.Equal("'brew' update && 'brew' upgrade shahabganji/tap/dsm",
             InstallChannelDetector.UnixUpdateCommandLine(InstallChannel.Homebrew, null));
-        Assert.Equal("if [ \"$(id -u)\" -eq 0 ]; then apt-get update && apt-get install --only-upgrade -y dsm; " +
-                     "else sudo apt-get update && sudo apt-get install --only-upgrade -y dsm; fi",
+        Assert.Equal("if [ \"$(id -u)\" -eq 0 ]; then apt-get update -o APT::Update::Error-Mode=any && apt-get install --only-upgrade -y dsm; " +
+                     "else sudo apt-get update -o APT::Update::Error-Mode=any && sudo apt-get install --only-upgrade -y dsm; fi",
             InstallChannelDetector.UnixUpdateCommandLine(InstallChannel.Apt, null));
         Assert.Contains("install/install.sh | bash",
             InstallChannelDetector.UnixUpdateCommandLine(InstallChannel.Script, null));

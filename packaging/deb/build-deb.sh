@@ -24,8 +24,8 @@ Version: ${version}
 Architecture: ${arch}
 Maintainer: Shahab Ganji <shahabganji@users.noreply.github.com>
 Installed-Size: ${installed_kb}
-Depends: libc6 (>= 2.27)
-Recommends: ca-certificates, libssl3 | libssl3t64 | libssl1.1
+Depends: libc6 (>= 2.27), curl, ca-certificates
+Recommends: libssl3 | libssl3t64 | libssl1.1
 Section: devel
 Priority: optional
 Homepage: https://sdk-manager.net

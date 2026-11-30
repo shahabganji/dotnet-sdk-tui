@@ -51,6 +51,8 @@ echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/dsm-tes
 chmod 0755 "$work"
 apt-get update -o APT::Update::Error-Mode=any
 apt-get install -y "dsm=${version#v}"
+command -v curl
+test -s /etc/ssl/certs/ca-certificates.crt
 test "$(dsm --version)" = "dsm ${version#v}"
 if [ "${CHECK_CHANNEL:-true}" = true ]; then test "$(dsm --install-channel)" = apt; fi
 apt-get remove -y dsm
