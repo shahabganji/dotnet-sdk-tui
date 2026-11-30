@@ -37,12 +37,25 @@ gh repo create shahabganji/homebrew-tap --public \
   --description "Homebrew tap for dsm (.NET SDK Manager)" --add-readme
 ```
 
-The owner creates a fine-grained PAT restricted to `shahabganji/homebrew-tap`,
-with **Contents: Read and write**. Enter it interactively, not as a command argument:
+Create a write-enabled SSH deploy key restricted to the tap and store its private
+key as a secret. The temporary private key is removed after upload:
 
 ```bash
-gh secret set HOMEBREW_TAP_TOKEN -R shahabganji/dotnet-sdk-tui
+(
+set -euo pipefail
+WORK="$(mktemp -d)"
+trap 'rm -f "$WORK/key" "$WORK/key.pub"; rmdir "$WORK"' EXIT
+ssh-keygen -q -t ed25519 -N '' -C dsm-release -f "$WORK/key"
+gh repo deploy-key add "$WORK/key.pub" -R shahabganji/homebrew-tap \
+  --allow-write -t dsm-release
+gh secret set HOMEBREW_TAP_DEPLOY_KEY -R shahabganji/dotnet-sdk-tui < "$WORK/key"
+)
 ```
+
+If secret upload fails after the deploy key is added, remove that deploy key from
+the tap before retrying. GitHub removes deploy keys added by `gh` if its
+authorizing token or GitHub CLI app is revoked; regenerate the key and secret
+if that happens.
 
 ### APT signing key
 
