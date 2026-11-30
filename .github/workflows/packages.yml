@@ -1,0 +1,122 @@
+name: Package tests
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deb:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - { rid: linux-x64, arch: amd64 }
+          - { rid: linux-arm64, arch: arm64 }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v8
+        with:
+          name: dotnet-sdk-tui-${{ matrix.rid }}.tar.gz
+          path: in
+      - name: Build .deb
+        env:
+          VERSION: ${{ inputs.version }}
+        run: bash packaging/deb/build-deb.sh "$VERSION" "${{ matrix.arch }}" "in/dotnet-sdk-tui-${{ matrix.rid }}.tar.gz" out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dotnet-sdk-tui-deb-${{ matrix.arch }}
+          path: out/*.deb
+          if-no-files-found: error
+
+  deb-smoke:
+    needs: deb
+    name: deb on ${{ matrix.image }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.image }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, arch: amd64, image: 'debian:12' }
+          - { runner: ubuntu-24.04, arch: amd64, image: 'ubuntu:20.04' }
+          - { runner: ubuntu-24.04, arch: amd64, image: 'ubuntu:24.04' }
+          - { runner: ubuntu-24.04-arm, arch: arm64, image: 'ubuntu:24.04' }
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dotnet-sdk-tui-deb-${{ matrix.arch }}
+          path: deb
+      - name: Install, run, remove
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          set -euo pipefail
+          apt-get update -qq
+          apt-get install -y ./deb/dsm_*.deb
+          test "$(command -v dsm)" = /usr/bin/dsm
+          test "$(dsm --version)" = "dsm ${VERSION}"
+          test "$(dsm --install-channel)" = apt
+          apt-get remove -y dsm
+          if command -v dsm; then echo "::error::dsm still on PATH"; exit 1; fi
+
+  apt-local:
+    needs: deb
+    runs-on: ${{ matrix.runner }}
+    container: debian:12
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dotnet-sdk-tui-deb-*
+          merge-multiple: true
+          path: debs
+      - name: Test signed repository, install and remove
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          apt-get update -qq && apt-get install -y -qq apt-utils gnupg python3 ca-certificates
+          bash tests/packaging/apt-repo.sh "$VERSION" "$PWD/debs"
+
+  homebrew:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: dotnet-sdk-tui-*.tar.gz
+          merge-multiple: true
+          path: archives
+      - name: Install and test the rendered formula
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = Linux ]; then
+            if [ ! -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
+              NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+            fi
+            eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          fi
+          bash tests/packaging/homebrew.sh "$VERSION" "$PWD/archives"

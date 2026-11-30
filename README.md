@@ -60,6 +60,12 @@
 
 ## Installation
 
+No .NET runtime is required. Homebrew, winget and signed APT channels are
+[staged for rollout](packaging/README.md), but are **not published yet**. Until
+each channel is activated, use the install scripts below.
+
+### Install script (any platform — fallback)
+
 ```bash
 # macOS / Linux (glibc; Alpine/musl isn't supported yet)
 curl -fsSL https://raw.githubusercontent.com/shahabganji/dotnet-sdk-tui/main/install/install.sh | bash
@@ -71,6 +77,9 @@ irm https://raw.githubusercontent.com/shahabganji/dotnet-sdk-tui/main/install/in
 ```
 
 Running the install script again will update `dsm` to the latest release.
+`Ctrl+U` inside dsm uses the channel that installed it (Homebrew, winget, APT,
+or the install script). Uninstall the script-installed copy before switching
+to a package manager so only one `dsm` is on your PATH.
 
 Installer options (environment variables work with both one-liners; `install.sh` also accepts `--install-dir`, `--version`, `--archive`):
 
@@ -84,7 +93,7 @@ Installer options (environment variables work with both one-liners; `install.sh`
 curl -fsSL https://raw.githubusercontent.com/shahabganji/dotnet-sdk-tui/main/install/install.sh | DSM_VERSION=v0.9.3 bash
 ```
 
-### Uninstall
+### Uninstall script installation
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shahabganji/dotnet-sdk-tui/main/install/uninstall.sh | bash
@@ -100,6 +109,7 @@ irm https://raw.githubusercontent.com/shahabganji/dotnet-sdk-tui/main/install/un
 dsm                # Launch with animated banner
 dsm --no-splash    # Skip the banner animation
 dsm --version      # Print version and exit
+dsm --install-channel  # Print install channel (script, homebrew, winget, apt) and exit
 ```
 
 ## Troubleshooting
@@ -169,7 +179,7 @@ Every PR and release builds the NativeAOT archives for all six RIDs (`publish.ym
 3. on releases: install dotnetup and a .NET runtime **through dsm**, verify it's listed, uninstall it;
 4. uninstall dsm and verify the binary and PATH entry are gone.
 
-It also installs on Debian 12, Ubuntu 22.04, Fedora and Rocky Linux 9 containers (glibc compatibility) and checks that Alpine is rejected with a clear message. Pushing a `v*` tag only publishes the GitHub Release if all of this passes; afterwards the public one-liners are re-checked against the published assets. Run **Release → Run workflow** on any branch for a dry run (no release is created).
+It also installs on Debian 12, Ubuntu 22.04, Fedora and Rocky Linux 9 containers (glibc compatibility) and checks that Alpine is rejected with a clear message. `packages.yml` builds both `.deb`s, installs/removes them on Debian/Ubuntu, tests a signed APT repository on both Linux architectures, and installs the rendered Homebrew formula on all four Unix OS/arch pairs. Pushing a `v*` tag only publishes the GitHub Release if all of this passes; afterwards the public one-liners are re-checked against the published assets. Enabled native channels are then published and verified separately. Run **Release → Run workflow** on any branch for a dry run (no release is created).
 
 ## Tech stack
 

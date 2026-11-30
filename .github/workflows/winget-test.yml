@@ -1,0 +1,74 @@
+name: winget manifest test
+
+on:
+  pull_request:
+    paths:
+      - 'packaging/winget/**'
+      - '.github/workflows/winget-test.yml'
+  workflow_dispatch:
+    inputs:
+      check_channel:
+        description: Assert install channel (only for releases containing --install-channel)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: winget ${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, arch: x64 }
+          - { os: windows-11-arm, arch: arm64 }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Ensure winget is available
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+            Install-PSResource -Name Microsoft.WinGet.Client -Repository PSGallery -TrustRepository -Scope AllUsers
+            Import-Module Microsoft.WinGet.Client
+            Repair-WinGetPackageManager -AllUsers -Latest
+          }
+          winget --version
+          if ($LASTEXITCODE -ne 0) { throw 'winget is not usable' }
+      - name: Validate, install, run, uninstall
+        shell: pwsh
+        env:
+          ARCH: ${{ matrix.arch }}
+          CHECK_CHANNEL: ${{ github.event_name == 'workflow_dispatch' && inputs.check_channel }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          winget settings --enable LocalManifestFiles
+          if ($LASTEXITCODE -ne 0) { throw "enabling LocalManifestFiles failed: $LASTEXITCODE" }
+          winget validate --manifest packaging/winget
+          if ($LASTEXITCODE -ne 0) { throw "winget validate failed: $LASTEXITCODE" }
+          winget install --manifest packaging/winget --scope user --architecture $env:ARCH --accept-source-agreements --accept-package-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw "winget install failed: $LASTEXITCODE" }
+          try {
+            $dsm = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links\dsm.exe'
+            if (-not (Test-Path $dsm)) { throw "dsm.exe alias not found at $dsm" }
+            $out = & $dsm --version
+            if ($LASTEXITCODE -ne 0) { throw "dsm failed: $LASTEXITCODE" }
+            Write-Host $out
+            $expected = 'dsm ' + ((Select-String -Path packaging/winget/ShahabGanji.DotnetSdkManager.yaml -Pattern '^PackageVersion: (.+)$').Matches[0].Groups[1].Value)
+            if ($out -ne $expected) { throw "expected '$expected', got '$out'" }
+            $target = (Get-Item $dsm).Target
+            Write-Host "link target: $target"
+            if ($target -notmatch '\\WinGet\\Packages\\ShahabGanji\.DotnetSdkManager_') { throw 'unexpected install path' }
+            if ($env:CHECK_CHANNEL -eq 'true') {
+              $channel = & $dsm --install-channel
+              if ($LASTEXITCODE -ne 0 -or $channel -ne 'winget') { throw "unexpected channel: $channel" }
+            }
+          } finally {
+            winget uninstall --manifest packaging/winget --scope user --accept-source-agreements --disable-interactivity
+            if ($LASTEXITCODE -ne 0) { throw "winget uninstall failed: $LASTEXITCODE" }
+            if (Test-Path $dsm) { throw 'dsm alias remains after uninstall' }
+          }

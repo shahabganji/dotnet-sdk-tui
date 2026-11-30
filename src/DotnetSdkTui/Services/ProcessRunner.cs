@@ -255,7 +255,18 @@ public static class ProcessRunner
     /// Runs a process without redirecting stdout/stderr so the child process
     /// writes directly to the terminal. Used for streaming install output.
     /// </summary>
-    public static async Task<int> RunInteractiveAsync(string command, string arguments, string? workingDirectory = null, IReadOnlyDictionary<string, string>? environment = null)
+    public static Task<int> RunInteractiveAsync(string command, string arguments, string? workingDirectory = null, IReadOnlyDictionary<string, string>? environment = null)
+        => RunInteractiveCoreAsync(command, psi => psi.Arguments = arguments, workingDirectory, environment);
+
+    /// <summary>Runs a process with each argument passed verbatim, without string re-parsing.</summary>
+    public static Task<int> RunInteractiveAsync(string command, IReadOnlyList<string> arguments, string? workingDirectory = null, IReadOnlyDictionary<string, string>? environment = null)
+        => RunInteractiveCoreAsync(command, psi =>
+        {
+            foreach (string argument in arguments)
+                psi.ArgumentList.Add(argument);
+        }, workingDirectory, environment);
+
+    private static async Task<int> RunInteractiveCoreAsync(string command, Action<ProcessStartInfo> setArguments, string? workingDirectory, IReadOnlyDictionary<string, string>? environment)
     {
         // On Windows, resolve full path to avoid "Access is denied" from NativeAOT Zone.Identifier restrictions
         string resolvedCommand = command;
@@ -270,9 +281,9 @@ public static class ProcessRunner
         var psi = new ProcessStartInfo
         {
             FileName = resolvedCommand,
-            Arguments = arguments,
             UseShellExecute = false
         };
+        setArguments(psi);
 
         if (!string.IsNullOrWhiteSpace(workingDirectory))
             psi.WorkingDirectory = workingDirectory;

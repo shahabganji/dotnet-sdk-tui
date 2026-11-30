@@ -147,6 +147,11 @@
         <h2 id="install">Installation</h2>
         <p>One command to install. No .NET runtime needed — it's a self-contained native binary. Running the same command again updates to the latest version.</p>
 
+        <div class="callout note">
+          <div class="ctitle"><i class="bi bi-box-seam"></i> Native package managers</div>
+          <p>Homebrew, winget and signed APT channels are being prepared and are not published yet. Use the install scripts below until rollout is complete. Maintainers can follow the <a href="https://github.com/shahabganji/dotnet-sdk-tui/blob/main/packaging/README.md">package-manager rollout guide</a>.</p>
+        </div>
+
         <div class="tabs" data-sync="os">
           <div class="tab-list" role="tablist" aria-label="Operating system">
             <button type="button" role="tab" data-os="unix"><i class="bi bi-apple"></i> macOS / Linux</button>
@@ -181,7 +186,7 @@
           <p>Native builds for macOS, Linux and Windows on both x64 and ARM64. Linux builds need glibc 2.27 or newer (Ubuntu 18.04+, Debian 10+, RHEL 8+, Fedora…); Alpine/musl isn't supported yet. On Windows, dsm shows symbols instead of emoji icons. Set <code>DSM_VERSION=v0.9.3</code> to install a specific release.</p>
         </div>
 
-        <p>After installation, open a new terminal and run <code>dsm</code>. The app will notify you when updates are available — press <code>Ctrl+U</code> to self-update.</p>
+        <p>After installation, open a new terminal and run <code>dsm</code>. The app will notify you when updates are available — press <code>Ctrl+U</code> to update through the channel that installed it. Before switching from the install script to a package manager, uninstall the script-installed copy so only one <code>dsm</code> is on your PATH.</p>
 
         <h3 id="prerequisites">Prerequisites</h3>
         <div class="callout tip">

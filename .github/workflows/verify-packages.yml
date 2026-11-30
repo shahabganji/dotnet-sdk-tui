@@ -1,0 +1,89 @@
+name: Verify public packages
+
+on:
+  workflow_call:
+    inputs:
+      version: { type: string, required: true }
+      homebrew: { type: boolean, default: true }
+      apt: { type: boolean, default: true }
+  workflow_dispatch:
+    inputs:
+      version: { description: 'Expected version X.Y.Z (with --install-channel)', type: string, required: true }
+      homebrew: { type: boolean, default: true }
+      apt: { type: boolean, default: true }
+
+permissions:
+  contents: read
+
+jobs:
+  homebrew:
+    if: inputs.homebrew
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - name: brew install, test, uninstall
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = Linux ]; then
+            if [ ! -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
+              NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+            fi
+            eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          fi
+          brew install shahabganji/tap/dsm
+          binary="$(brew --prefix shahabganji/tap/dsm)/bin/dsm"
+          test "$("$binary" --version)" = "dsm ${VERSION}"
+          test "$("$(brew --prefix)/bin/dsm" --install-channel)" = homebrew
+          brew test shahabganji/tap/dsm
+          brew uninstall shahabganji/tap/dsm
+
+  apt:
+    if: inputs.apt
+    name: apt on ${{ matrix.image }} (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    container: ${{ matrix.image }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, image: 'debian:12' }
+          - { runner: ubuntu-24.04, image: 'ubuntu:24.04' }
+          - { runner: ubuntu-24.04-arm, image: 'ubuntu:24.04' }
+    steps:
+      - name: Add repo, install, run, remove
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          set -euo pipefail
+          apt-get update -qq && apt-get install -y -qq curl ca-certificates
+          install -d -m 0755 /etc/apt/keyrings
+          curl -fsSL --retry 16 --retry-all-errors --retry-delay 15 --retry-max-time 240 \
+            https://shahabganji.github.io/dotnet-sdk-tui/apt/dsm-archive-keyring.gpg -o /etc/apt/keyrings/dsm-archive-keyring.gpg
+          echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/dsm-archive-keyring.gpg] https://shahabganji.github.io/dotnet-sdk-tui/apt stable main" > /etc/apt/sources.list.d/dsm.list
+          ok=no
+          for i in $(seq 1 16); do
+            if apt-get update -qq -o APT::Update::Error-Mode=any; then
+              candidate="$(apt-cache policy dsm | awk '/Candidate:/{print $2}')"
+              if [ "$candidate" = "$VERSION" ]; then ok=yes; break; fi
+              echo "attempt $i: candidate '$candidate' != '$VERSION'"
+            else
+              echo "attempt $i: apt-get update failed"
+            fi
+            sleep 45
+          done
+          [ "$ok" = yes ] || { echo "::error::dsm $VERSION never became the candidate"; exit 1; }
+          apt-get install -y "dsm=$VERSION"
+          test "$(dsm --version)" = "dsm ${VERSION}"
+          test "$(dsm --install-channel)" = apt
+          apt-get remove -y dsm

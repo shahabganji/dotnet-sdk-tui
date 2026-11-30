@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+PackageIdentifier: ShahabGanji.DotnetSdkManager
+PackageVersion: 1.1.0
+InstallerType: zip
+NestedInstallerType: portable
+NestedInstallerFiles:
+- RelativeFilePath: dotnet-sdk-tui.exe
+  PortableCommandAlias: dsm
+Commands:
+- dsm
+UpgradeBehavior: install
+ReleaseDate: 2026-11-09
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/shahabganji/dotnet-sdk-tui/releases/download/v1.1.0/dotnet-sdk-tui-win-x64.zip
+  InstallerSha256: 00A810DA35FFCEC7E57C54B069505E6F0AE8915D5E219DBAE059EE765C33F90B
+- Architecture: arm64
+  InstallerUrl: https://github.com/shahabganji/dotnet-sdk-tui/releases/download/v1.1.0/dotnet-sdk-tui-win-arm64.zip
+  InstallerSha256: 89AAED412F86CFD63874081552818590368CDC9D29EB4E554DEC3DDEE4611020
+ManifestType: installer
+ManifestVersion: 1.10.0

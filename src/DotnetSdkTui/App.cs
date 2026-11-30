@@ -764,11 +764,16 @@ public sealed class App
             ThemeManager.ResetBackground();
             AnsiConsole.Clear();
             Console.CursorVisible = true;
-            Console.WriteLine($"Updating dsm from v{AppVersion.Current} to v{AppVersion.LatestAvailable}...");
+            Console.WriteLine($"Updating dsm from v{AppVersion.Current} to v{AppVersion.LatestAvailable} via {InstallChannelDetector.Describe(InstallChannelDetector.Current)}...");
             Console.WriteLine(new string('-', 60));
-            await AppVersion.SelfUpdateAsync();
+            int exitCode = await AppVersion.SelfUpdateAsync();
             Console.WriteLine();
-            Console.WriteLine("Update complete. Please restart dsm.");
+            if (exitCode != 0)
+                Console.WriteLine($"Update failed (exit code {exitCode}). See the output above.");
+            else if (OperatingSystem.IsWindows())
+                Console.WriteLine("Updater launched. It runs after dsm exits; check its window before restarting dsm.");
+            else
+                Console.WriteLine("Update command finished. Please restart dsm.");
             _running = false;
             return;
         }
