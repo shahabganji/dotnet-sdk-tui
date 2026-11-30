@@ -241,7 +241,10 @@ silently skip network failures or a release missing one of its two debs.
    test "$(git diff --cached --name-only | wc -l | tr -d ' ')" = 3
    git commit -m "New package: ShahabGanji.DotnetSdkManager version $V" \
      -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
-   git push -u origin HEAD
+   if ! git push -u origin HEAD; then
+     git fetch --unshallow --filter=blob:none origin master
+     git push -u origin HEAD
+   fi
    gh pr create -R microsoft/winget-pkgs \
      --head "shahabganji:ShahabGanji.DotnetSdkManager-$V" \
      --title "New package: ShahabGanji.DotnetSdkManager version $V" \
@@ -249,9 +252,8 @@ silently skip network failures or a release missing one of its two debs.
    )
    ```
 
-   Never claim an architecture was tested if its job failed. If the shallow
-   push is rejected, fetch `--unshallow --filter=blob:none origin master` in the
-   temporary clone and retry before closing the block.
+   Never claim an architecture was tested if its job failed. The block retries
+   a rejected shallow push after fetching the fork's full history.
 6. The owner signs the Microsoft CLA if requested; answer review comments and
    wait for merge. Confirm
    `winget search --id ShahabGanji.DotnetSdkManager --exact` finds the package.
