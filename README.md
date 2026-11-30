@@ -60,9 +60,47 @@
 
 ## Installation
 
-No .NET runtime is required. Homebrew, winget and signed APT channels are
-[staged for rollout](packaging/README.md), but are **not published yet**. Until
-each channel is activated, use the install scripts below.
+No .NET runtime is required. Install with one channel and use that channel's
+update command, or press `Ctrl+U` in dsm. winget support is not published yet.
+Uninstall any script-installed copy before switching channels.
+
+### Homebrew (macOS and Linux)
+
+```bash
+brew install shahabganji/tap/dsm
+```
+
+Update or uninstall:
+
+```bash
+brew upgrade shahabganji/tap/dsm
+```
+
+```bash
+brew uninstall shahabganji/tap/dsm
+```
+
+### APT (Debian and Ubuntu)
+
+```bash
+sudo install -d -m 0755 /etc/apt/keyrings
+curl -fsSL https://shahabganji.github.io/dotnet-sdk-tui/apt/dsm-archive-keyring.gpg \
+  | sudo tee /etc/apt/keyrings/dsm-archive-keyring.gpg > /dev/null
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/dsm-archive-keyring.gpg] https://shahabganji.github.io/dotnet-sdk-tui/apt stable main" \
+  | sudo tee /etc/apt/sources.list.d/dsm.list > /dev/null
+sudo apt update && sudo apt install dsm
+```
+
+The signing key's fingerprint is `C481 DA50 DFB7 C013 05D3 7CF2 AA68 F075 46C2 292F`.
+To update or uninstall:
+
+```bash
+sudo apt update && sudo apt install --only-upgrade dsm
+```
+
+```bash
+sudo apt remove dsm
+```
 
 ### Install script (any platform — fallback)
 
