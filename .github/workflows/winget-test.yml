@@ -33,8 +33,8 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-            Install-PackageProvider -Name NuGet -Force -Scope AllUsers | Out-Null
-            Install-Module Microsoft.WinGet.Client -Force -Scope AllUsers -AllowClobber
+            Install-PSResource -Name Microsoft.WinGet.Client -Repository PSGallery -TrustRepository -Scope AllUsers
+            Import-Module Microsoft.WinGet.Client
             Repair-WinGetPackageManager -AllUsers -Latest
           }
           winget --version
@@ -68,6 +68,6 @@ jobs:
               if ($LASTEXITCODE -ne 0 -or $channel -ne 'winget') { throw "unexpected channel: $channel" }
             }
           } finally {
-            winget uninstall --id ShahabGanji.DotnetSdkManager --exact --disable-interactivity
+            winget uninstall --id ShahabGanji.DotnetSdkManager --exact --accept-source-agreements --disable-interactivity
             if ($LASTEXITCODE -ne 0) { throw "winget uninstall failed: $LASTEXITCODE" }
           }

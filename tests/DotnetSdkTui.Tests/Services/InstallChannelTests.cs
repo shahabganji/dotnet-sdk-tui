@@ -79,4 +79,42 @@ public class InstallChannelTests
         Assert.Equal(23, await ProcessRunner.RunInteractiveAsync("bash", ["-c", "exit 23"]));
         Assert.NotEqual(0, await ProcessRunner.RunInteractiveAsync("bash", ["-o", "pipefail", "-c", "false | true"]));
     }
+
+    [Fact]
+    public async Task HomebrewUpdate_QuotesThePrefixAndDoesNotUpgradeAfterFailedRefresh()
+    {
+        if (OperatingSystem.IsWindows())
+            return;
+
+        string prefix = Path.Combine(Path.GetTempPath(), $"dsm 'brew'\\test-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(Path.Combine(prefix, "bin"));
+        try
+        {
+            string brew = Path.Combine(prefix, "bin", "brew");
+            string log = Path.Combine(prefix, "commands.log");
+            await File.WriteAllTextAsync(brew, """
+                #!/bin/sh
+                printf '%s\n' "$*" >> "$DSM_BREW_TEST_LOG"
+                if [ "$1" = update ]; then exit "$DSM_BREW_TEST_STATUS"; fi
+                """);
+            File.SetUnixFileMode(brew, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            string command = InstallChannelDetector.UnixUpdateCommandLine(InstallChannel.Homebrew, prefix);
+            var environment = new Dictionary<string, string>
+            {
+                ["DSM_BREW_TEST_LOG"] = log,
+                ["DSM_BREW_TEST_STATUS"] = "0",
+            };
+            Assert.Equal(0, await ProcessRunner.RunInteractiveAsync("bash", ["-c", command], environment: environment));
+            Assert.Equal(["update", "upgrade shahabganji/tap/dsm"], await File.ReadAllLinesAsync(log));
+
+            File.Delete(log);
+            environment["DSM_BREW_TEST_STATUS"] = "17";
+            Assert.Equal(17, await ProcessRunner.RunInteractiveAsync("bash", ["-c", command], environment: environment));
+            Assert.Equal(["update"], await File.ReadAllLinesAsync(log));
+        }
+        finally
+        {
+            Directory.Delete(prefix, recursive: true);
+        }
+    }
 }
